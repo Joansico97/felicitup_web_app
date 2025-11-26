@@ -130,54 +130,53 @@ class _InitPageState extends State<InitPage>
   Widget build(BuildContext context) {
     return Scaffold(
       body: SizedBox(
-        height: context.fullHeight,
+        height: double.infinity,
         width: context.fullWidth,
-        child: Column(
-          children: [
-            SizedBox(height: context.screenPadding.top + context.sp(24)),
-            Container(
-              width: context.fullWidth * .5,
-              padding: EdgeInsets.symmetric(
-                horizontal: context.sp(24),
-                vertical: context.sp(12),
-              ),
-              decoration: BoxDecoration(
-                color: context.colors.white,
-                borderRadius: BorderRadius.circular(context.sp(20)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.valueOpacity(0.5),
-                    spreadRadius: 5,
-                    blurRadius: 7,
-                  ),
-                ],
-              ),
-              child: SingleChildScrollView(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              SizedBox(height: 24),
+              Container(
+                width: MediaQuery.of(context).size.width > 650
+                    ? MediaQuery.of(context).size.width * .6
+                    : 450,
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                decoration: BoxDecoration(
+                  color: context.colors.white,
+                  borderRadius: BorderRadius.circular(context.sp(20)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.valueOpacity(0.5),
+                      spreadRadius: 5,
+                      blurRadius: 7,
+                    ),
+                  ],
+                ),
                 child: Column(
                   children: [
                     Image.asset(
                       Assets.images.logo.path,
                       fit: BoxFit.contain,
-                      height: context.sp(77),
+                      height: 77,
                     ),
                     SizedBox(height: context.sp(32)),
                     Image.asset(
                       Assets.images.logoLetter.path,
                       fit: BoxFit.contain,
-                      width: context.sp(276),
+                      width: 276,
                     ),
-                    SizedBox(height: context.sp(12)),
+                    SizedBox(height: 12),
                     Container(
                       height: context.sp(1),
                       width: context.fullWidth,
                       color: context.colors.grey,
                     ),
-                    SizedBox(height: context.sp(24)),
+                    SizedBox(height: 24),
                     Container(
                       width: context.fullWidth,
                       padding: EdgeInsets.symmetric(
-                        horizontal: context.sp(24),
-                        vertical: context.sp(24),
+                        horizontal: 24,
+                        vertical: 24,
                       ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(context.sp(20)),
@@ -255,7 +254,7 @@ class _InitPageState extends State<InitPage>
                                           style: context.styles.header1,
                                         ),
                                       ),
-                                SizedBox(height: context.sp(12)),
+                                SizedBox(height: 12),
                                 SizedBox(
                                   width: context.fullWidth,
                                   child: Text(
@@ -263,10 +262,10 @@ class _InitPageState extends State<InitPage>
                                     style: context.styles.subtitle,
                                   ),
                                 ),
-                                SizedBox(height: context.sp(12)),
+                                SizedBox(height: 12),
                                 SizedBox(
                                   height: context.fullHeight * .5,
-                                  width: context.fullWidth * .2,
+                                  width: 300,
                                   child: _videoError != null
                                       ? Center(
                                           child: Text(
@@ -282,7 +281,7 @@ class _InitPageState extends State<InitPage>
                                           child: CircularProgressIndicator(),
                                         ),
                                 ),
-                                SizedBox(height: context.sp(24)),
+                                SizedBox(height: 24),
                                 SizedBox(
                                   width: context.fullWidth,
                                   child: Text(
@@ -299,9 +298,9 @@ class _InitPageState extends State<InitPage>
                   ],
                 ),
               ),
-            ),
-            SizedBox(height: context.screenPadding.bottom + context.sp(24)),
-          ],
+              SizedBox(height: context.screenPadding.bottom + 24),
+            ],
+          ),
         ),
       ),
     );
@@ -332,7 +331,7 @@ class _InitPageState extends State<InitPage>
             child: Column(
               children: [
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: context.sp(12)),
+                  padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -364,7 +363,7 @@ class _InitPageState extends State<InitPage>
                     child: VideoProgressIndicator(
                       _controller!,
                       allowScrubbing: true,
-                      padding: EdgeInsets.symmetric(horizontal: context.sp(12)),
+                      padding: EdgeInsets.symmetric(horizontal: 12),
                       colors: VideoProgressColors(
                         playedColor: context.colors.orange,
                         bufferedColor: context.colors.lightGrey,
