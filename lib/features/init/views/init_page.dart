@@ -129,17 +129,27 @@ class _InitPageState extends State<InitPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SizedBox(
+      body: Container(
         height: double.infinity,
         width: context.fullWidth,
+        padding: EdgeInsets.symmetric(horizontal: 24),
         child: SingleChildScrollView(
           child: Column(
             children: [
               SizedBox(height: 24),
               Container(
-                width: MediaQuery.of(context).size.width > 650
-                    ? MediaQuery.of(context).size.width * .6
-                    : 450,
+                width: () {
+                  final width = MediaQuery.of(context).size.width;
+                  if (width >= 1200) {
+                    return width * 0.5;
+                  } else if (width >= 900) {
+                    return width * 0.65;
+                  } else if (width >= 600) {
+                    return width * 0.9;
+                  } else {
+                    return width * 0.98;
+                  }
+                }(),
                 padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 decoration: BoxDecoration(
                   color: context.colors.white,
@@ -323,11 +333,12 @@ class _InitPageState extends State<InitPage>
       child: Stack(
         alignment: Alignment.center,
         children: [
+          Positioned.fill(child: Container(color: context.colors.darkGrey)),
           AspectRatio(aspectRatio: 9 / 16, child: VideoPlayer(_controller!)),
           Positioned(
             left: 0,
             right: 0,
-            bottom: context.sp(10),
+            bottom: 10,
             child: Column(
               children: [
                 Padding(
@@ -357,7 +368,7 @@ class _InitPageState extends State<InitPage>
                   ),
                 ),
                 SizedBox(
-                  height: context.sp(5),
+                  height: 5,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(context.sp(10)),
                     child: VideoProgressIndicator(
@@ -381,7 +392,7 @@ class _InitPageState extends State<InitPage>
               duration: Duration(milliseconds: 200),
               child: IconButton(
                 padding: EdgeInsets.zero,
-                iconSize: context.sp(50),
+                iconSize: 50,
                 icon: Icon(
                   _isPlaying
                       ? Icons.pause_circle_filled
