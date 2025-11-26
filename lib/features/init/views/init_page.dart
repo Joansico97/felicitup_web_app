@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:felicitup_web_app/core/extensions/extensions.dart';
 import 'package:felicitup_web_app/gen/assets.gen.dart';
@@ -19,7 +18,6 @@ class InitPage extends StatefulWidget {
 
 class _InitPageState extends State<InitPage>
     with WidgetsBindingObserver, TickerProviderStateMixin {
-  File? selectedVideo;
   late VideoPlayerController? _controller;
   Duration _duration = Duration.zero;
   Duration _position = Duration.zero;
@@ -27,6 +25,8 @@ class _InitPageState extends State<InitPage>
   bool _isInitialized = false;
   bool _showControls = true;
   Timer? _hideControlsTimer;
+  String? _videoError;
+  bool _isDisposed = false;
 
   @override
   void initState() {
@@ -65,7 +65,7 @@ class _InitPageState extends State<InitPage>
   Future<void> _initializeVideoPlayerFromUrl(String videoUrl) async {
     _controller = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
     _controller!.addListener(() {
-      if (mounted) {
+      if (mounted && !_isDisposed) {
         setState(() {
           _position = _controller!.value.position;
         });
@@ -76,17 +76,22 @@ class _InitPageState extends State<InitPage>
       await _controller!.initialize();
     } catch (error) {
       logger.error("Error initializing video player: $error");
+      if (!_isDisposed) {
+        setState(() {
+          _videoError =
+              'Ocurrió un error al cargar el video. Por favor, intente más tarde.';
+        });
+      }
       return;
     }
 
-    if (mounted) {
+    if (mounted && !_isDisposed) {
       setState(() {
         _isInitialized = true;
         _duration = _controller!.value.duration;
         _position = _controller!.value.position;
-        _isPlaying = true;
+        _isPlaying = false;
       });
-      _controller!.play();
     }
   }
 
@@ -115,8 +120,8 @@ class _InitPageState extends State<InitPage>
 
   @override
   void dispose() {
+    _isDisposed = true;
     WidgetsBinding.instance.removeObserver(this);
-    selectedVideo?.delete();
     _controller?.dispose();
     super.dispose();
   }
@@ -262,7 +267,16 @@ class _InitPageState extends State<InitPage>
                                 SizedBox(
                                   height: context.fullHeight * .5,
                                   width: context.fullWidth * .2,
-                                  child: _isInitialized
+                                  child: _videoError != null
+                                      ? Center(
+                                          child: Text(
+                                            _videoError!,
+                                            style: context.styles.header1
+                                                .copyWith(color: Colors.red),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        )
+                                      : _isInitialized
                                       ? _buildVideoPlayer()
                                       : const Center(
                                           child: CircularProgressIndicator(),
