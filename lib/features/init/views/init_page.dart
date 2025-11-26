@@ -1,0 +1,386 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:felicitup_web_app/core/extensions/extensions.dart';
+import 'package:felicitup_web_app/gen/assets.gen.dart';
+import 'package:flutter/material.dart';
+import 'package:felicitup_web_app/features/init/bloc/init_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../../core/utils/utils.dart';
+
+class InitPage extends StatefulWidget {
+  const InitPage({super.key});
+
+  @override
+  State<InitPage> createState() => _InitPageState();
+}
+
+class _InitPageState extends State<InitPage>
+    with WidgetsBindingObserver, TickerProviderStateMixin {
+  File? selectedVideo;
+  late VideoPlayerController? _controller;
+  Duration _duration = Duration.zero;
+  Duration _position = Duration.zero;
+  bool _isPlaying = false;
+  bool _isInitialized = false;
+  bool _showControls = true;
+  Timer? _hideControlsTimer;
+
+  @override
+  void initState() {
+    String? felicitupId = Uri.base.queryParameters['id'];
+    if (felicitupId == null) {
+      final fragment = Uri.base.fragment;
+      if (fragment.contains('?')) {
+        final queryString = fragment.split('?')[1];
+        final queryParameters = Uri.splitQueryString(queryString);
+        felicitupId = queryParameters['id'];
+      }
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<InitBloc>().add(
+        InitEvent.getFelicitupData(
+          felicitupId: felicitupId ?? '19HyurYg58at91hT1LET',
+        ),
+      );
+    });
+
+    _startHideControlsTimer();
+    super.initState();
+  }
+
+  void _startHideControlsTimer() {
+    _hideControlsTimer?.cancel();
+    _hideControlsTimer = Timer(Duration(seconds: 3), () {
+      if (mounted) {
+        setState(() {
+          _showControls = false;
+        });
+      }
+    });
+  }
+
+  Future<void> _initializeVideoPlayerFromUrl(String videoUrl) async {
+    _controller = VideoPlayerController.networkUrl(Uri.parse(videoUrl));
+    _controller!.addListener(() {
+      if (mounted) {
+        setState(() {
+          _position = _controller!.value.position;
+        });
+      }
+    });
+
+    try {
+      await _controller!.initialize();
+    } catch (error) {
+      logger.error("Error initializing video player: $error");
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _isInitialized = true;
+        _duration = _controller!.value.duration;
+        _position = _controller!.value.position;
+        _isPlaying = true;
+      });
+      _controller!.play();
+    }
+  }
+
+  void _togglePlay() {
+    if (_controller != null) {
+      setState(() {
+        if (_controller!.value.isPlaying) {
+          _controller!.pause();
+          _isPlaying = false;
+        } else {
+          _controller!.play();
+          _isPlaying = true;
+        }
+        _showControls = true;
+        _startHideControlsTimer();
+      });
+    }
+  }
+
+  String _formatDuration(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, "0");
+    String twoDigitMinutes = twoDigits(duration.inMinutes.remainder(60));
+    String twoDigitSeconds = twoDigits(duration.inSeconds.remainder(60));
+    return "$twoDigitMinutes:$twoDigitSeconds";
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    selectedVideo?.delete();
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SizedBox(
+        height: context.fullHeight,
+        width: context.fullWidth,
+        child: Column(
+          children: [
+            SizedBox(height: context.screenPadding.top + context.sp(24)),
+            Container(
+              width: context.fullWidth * .5,
+              padding: EdgeInsets.symmetric(
+                horizontal: context.sp(24),
+                vertical: context.sp(12),
+              ),
+              decoration: BoxDecoration(
+                color: context.colors.white,
+                borderRadius: BorderRadius.circular(context.sp(20)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.valueOpacity(0.5),
+                    spreadRadius: 5,
+                    blurRadius: 7,
+                  ),
+                ],
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    Image.asset(
+                      Assets.images.logo.path,
+                      fit: BoxFit.contain,
+                      height: context.sp(77),
+                    ),
+                    SizedBox(height: context.sp(32)),
+                    Image.asset(
+                      Assets.images.logoLetter.path,
+                      fit: BoxFit.contain,
+                      width: context.sp(276),
+                    ),
+                    SizedBox(height: context.sp(12)),
+                    Container(
+                      height: context.sp(1),
+                      width: context.fullWidth,
+                      color: context.colors.grey,
+                    ),
+                    SizedBox(height: context.sp(24)),
+                    Container(
+                      width: context.fullWidth,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.sp(24),
+                        vertical: context.sp(24),
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(context.sp(20)),
+                        border: Border.all(color: context.colors.grey),
+                      ),
+                      child: BlocListener<InitBloc, InitState>(
+                        listenWhen: (previous, current) =>
+                            previous.currentFelicitup !=
+                                current.currentFelicitup &&
+                            current.currentFelicitup != null,
+                        listener: (context, state) {
+                          if (state.currentFelicitup?.finalVideoUrl != null &&
+                              !_isInitialized) {
+                            _initializeVideoPlayerFromUrl(
+                              state.currentFelicitup!.finalVideoUrl!,
+                            );
+                          }
+                        },
+                        child: BlocBuilder<InitBloc, InitState>(
+                          builder: (_, state) {
+                            final felicitup = state.currentFelicitup;
+
+                            if (felicitup == null) {
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
+                            }
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                felicitup.owner.length > 2
+                                    ? SizedBox(
+                                        width: context.fullWidth,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '${felicitup.reason} de',
+                                              style: context.styles.header1,
+                                            ),
+                                            Wrap(
+                                              children: [
+                                                ...List.generate(
+                                                  felicitup.owner.length,
+                                                  (index) =>
+                                                      index !=
+                                                          felicitup
+                                                                  .owner
+                                                                  .length -
+                                                              1
+                                                      ? Text(
+                                                          '${felicitup.owner[index].name} ',
+                                                          style: context
+                                                              .styles
+                                                              .header1,
+                                                        )
+                                                      : Text(
+                                                          'y ${felicitup.owner[index].name} ',
+                                                          style: context
+                                                              .styles
+                                                              .header1,
+                                                        ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : SizedBox(
+                                        width: context.fullWidth,
+                                        child: Text(
+                                          '${felicitup.reason} de ${felicitup.owner[0].name}',
+                                          style: context.styles.header1,
+                                        ),
+                                      ),
+                                SizedBox(height: context.sp(12)),
+                                SizedBox(
+                                  width: context.fullWidth,
+                                  child: Text(
+                                    felicitup.message ?? '',
+                                    style: context.styles.subtitle,
+                                  ),
+                                ),
+                                SizedBox(height: context.sp(12)),
+                                SizedBox(
+                                  height: context.fullHeight * .5,
+                                  width: context.fullWidth * .2,
+                                  child: _isInitialized
+                                      ? _buildVideoPlayer()
+                                      : const Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                ),
+                                SizedBox(height: context.sp(24)),
+                                SizedBox(
+                                  width: context.fullWidth,
+                                  child: Text(
+                                    'Likes: ${felicitup.likes?.length}',
+                                    style: context.styles.paragraph,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: context.screenPadding.bottom + context.sp(24)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVideoPlayer() {
+    if (_controller == null || !_controller!.value.isInitialized) {
+      return Center(child: CircularProgressIndicator());
+    }
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _showControls = !_showControls;
+        });
+        if (_showControls) {
+          _startHideControlsTimer();
+        }
+      },
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          AspectRatio(aspectRatio: 9 / 16, child: VideoPlayer(_controller!)),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: context.sp(10),
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: context.sp(12)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _formatDuration(_position),
+                        style: context.styles.paragraph.copyWith(
+                          shadows: const [
+                            BoxShadow(color: Colors.black54, blurRadius: 2),
+                          ],
+                          color: context.colors.white,
+                        ),
+                      ),
+                      Text(
+                        _formatDuration(_duration),
+                        style: context.styles.paragraph.copyWith(
+                          shadows: const [
+                            BoxShadow(color: Colors.black54, blurRadius: 2),
+                          ],
+                          color: context.colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: context.sp(5),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(context.sp(10)),
+                    child: VideoProgressIndicator(
+                      _controller!,
+                      allowScrubbing: true,
+                      padding: EdgeInsets.symmetric(horizontal: context.sp(12)),
+                      colors: VideoProgressColors(
+                        playedColor: context.colors.orange,
+                        bufferedColor: context.colors.lightGrey,
+                        backgroundColor: context.colors.darkGrey,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: AnimatedOpacity(
+              opacity: _showControls ? 1.0 : 0.0,
+              duration: Duration(milliseconds: 200),
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                iconSize: context.sp(50),
+                icon: Icon(
+                  _isPlaying
+                      ? Icons.pause_circle_filled
+                      : Icons.play_circle_fill,
+                  color: context.colors.white.valueOpacity(.8),
+                ),
+                onPressed: _togglePlay,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
